@@ -1,0 +1,11 @@
+langchain
+langchain-community
+langchain-openai
+langchain-chroma
+langchain-text-splitters
+chromadb
+flagembedding
+fastapi
+pydantic
+python-dotenv
+uvicorn

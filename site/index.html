@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UMMSSMS Expert</title>
+</head>
+
+<link rel="stylesheet" href="style.css">
+
+<body>
+    <header>
+        <span style="color: #1f7de1">UMMSSMS </span>&nbsp;Expert
+        <!-- <a href="about.html">About</a> -->
+    </header>
+    <div class="messages-container" id="messages"></div>
+
+    <div class="chat-container">
+        <div class="input-area">
+            <!-- <input type="text" id="userInput" placeholder="Ask me anything about the manual..." onkeydown="if(event.key==='Enter')sendMessage()"> -->
+             <textarea id="userInput" placeholder="Ask me anything about the manual..." onkeydown="handleKey(event)"></textarea>
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        let sendingAllowed = true;
+        function handleKey(e){
+            if(e.key === "Enter" && !e.shiftKey)
+            {
+                e.preventDefault(); //Stop a new line
+                sendMessage();
+            }
+        }
+        function typeText(el, text, speed = 15)
+        {
+            sendingAllowed=false;
+            el.textContent = "";
+            const cursor = document.createElement("span");
+            cursor.className = "cursor"
+            cursor.textContent = "|"
+            el.appendChild(cursor)
+
+            let i = 0;
+            const addChar = () => {
+
+                if(i >= text.length)
+                {
+                    cursor.remove()
+                    sendingAllowed=true;
+                    return
+                }
+                const ch = text[i++];
+                if(ch === "\n"){
+                    // Creates a break
+                    const br = document.createElement('br')
+                    el.insertBefore(br, cursor);
+                }
+                else{
+                    // Inserts the character before the cursor
+                    cursor.insertAdjacentText("beforebegin", ch)
+                }
+
+                const messagesDiv = document.getElementById("messages");
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+                //Keep calling it with a delay of speed ms
+                setTimeout(addChar, speed);
+            };
+
+            //Starts the loop
+            addChar();
+        };
+
+        function addMessage(text, sender){
+            const messagesDiv = document.getElementById("messages");
+            const message = document.createElement("div");
+            
+            message.className = `message ${sender}`
+            message.textContent = text;
+
+            messagesDiv.appendChild(message);
+            messagesDiv.scrollTop=messagesDiv.scrollHeight;
+        }
+
+        async function sendMessage()
+        {
+            if(sendingAllowed === true)
+            {
+                const input = document.getElementById("userInput");
+                const query = input.value.trim();
+
+                if(!query) return;
+
+                addMessage(query, "user-message")
+
+                input.value="";
+
+                sendingAllowed = false;
+                const messagesDiv = document.getElementById("messages");
+                const thinkingMessage = document.createElement('div');
+                thinkingMessage.className = "message bot-message";
+                thinkingMessage.textContent = "Thinking...";
+                messagesDiv.appendChild(thinkingMessage);
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+                // Sends post request to backend
+                const res = await fetch("http://127.0.0.1:8000/query",{
+                    method:"POST",
+                    headers: { "Content-Type": "application/json"},
+                    body: JSON.stringify({ query: query})
+                })
+
+                console.log("Request sent to backend")
+
+                const data = await res.json();
+                console.log("Response received")
+
+                const botMessageString = data.response || "No response received";
+                console.log("Raw response:", botMessageString)
+                console.log("With visible newlines:", JSON.stringify(botMessageString));
+                typeText(thinkingMessage, botMessageString, 12);
+            }
+
+        }
+        window.onload = function sendBotIntro(){
+            introStatement = `
+            Hi! Ask me any questions you have and I will use the UMMSSMS Manual to give you the best answer I can!
+            `
+            addMessage(introStatement, 'bot-message');
+        };
+
+        const ta = document.getElementById("userInput");
+        minHeight = 48;
+
+        function autoResize(){
+            ta.style.height = minHeight + 'px';
+
+            const computedStyle = getComputedStyle(ta);
+            const lineHeight = parseFloat(computedStyle.lineHeight);
+            const paddingTop = parseFloat(computedStyle.paddingTop);
+            const paddingBottom = parseFloat(computedStyle.paddingBottom);
+
+            const maxHeight = (lineHeight * 3) + paddingTop + paddingBottom;
+
+            const newHeight = Math.min(ta.scrollHeight, maxHeight);
+            ta.style.height = newHeight + 'px';
+        }
+
+        ta.addEventListener('input', autoResize);
+        ta.addEventListener('paste', autoResize);
+    </script>
+</body>
+</html>
